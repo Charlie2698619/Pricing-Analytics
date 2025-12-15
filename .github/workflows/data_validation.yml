@@ -1,0 +1,45 @@
+name: Data Validation
+
+on:
+  workflow_dispatch:  # Manual trigger only
+  schedule:
+    - cron: '0 0 * * 0'  # Weekly on Sunday at midnight
+
+jobs:
+  validate-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: |
+          pip install pandas numpy great-expectations || echo "Install dependencies as needed"
+
+      - name: Run data validation checks
+        run: |
+          echo "Data validation placeholder"
+          echo "Implement data quality checks here when data pipeline is established"
+          echo "Examples:"
+          echo "  - Schema validation"
+          echo "  - Missing value checks"
+          echo "  - Outlier detection"
+          echo "  - Distribution monitoring"
+
+          # Future: Run actual validation script
+          # python scripts/validate_data.py
+
+        continue-on-error: true
+
+      - name: Upload validation report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: data-validation-report
+          path: reports/data_validation_*
+          if-no-files-found: ignore
