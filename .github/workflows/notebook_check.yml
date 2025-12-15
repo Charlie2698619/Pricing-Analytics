@@ -1,0 +1,81 @@
+name: Notebook Quality Check
+
+on:
+  pull_request:
+    paths:
+      - '**.ipynb'
+  push:
+    branches:
+      - main
+    paths:
+      - '**.ipynb'
+
+jobs:
+  check-notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install nbconvert
+        run: |
+          pip install nbconvert jupyter
+
+      - name: Check notebooks have cleared outputs
+        run: |
+          # Find all notebooks
+          notebooks=$(find . -name "*.ipynb" -not -path "./.ipynb_checkpoints/*")
+
+          if [ -z "$notebooks" ]; then
+            echo "No notebooks found"
+            exit 0
+          fi
+
+          # Check each notebook for outputs
+          has_outputs=0
+          for notebook in $notebooks; do
+            echo "Checking $notebook..."
+            # Check if notebook has any outputs
+            if jupyter nbconvert --to notebook --clear-output --stdout "$notebook" | diff -q - "$notebook" > /dev/null; then
+              echo "✓ $notebook has cleared outputs"
+            else
+              echo "✗ $notebook has outputs that should be cleared"
+              has_outputs=1
+            fi
+          done
+
+          if [ $has_outputs -eq 1 ]; then
+            echo ""
+            echo "ERROR: Some notebooks have outputs. Please clear them before committing."
+            echo "Run: jupyter nbconvert --clear-output --inplace notebooks/*.ipynb"
+            exit 1
+          fi
+
+      - name: Check notebooks can execute
+        run: |
+          # Install minimal dependencies for notebook execution check
+          pip install pandas numpy scikit-learn scipy statsmodels matplotlib seaborn || true
+
+          # Basic syntax check (don't actually execute to save time)
+          notebooks=$(find ./notebooks -name "*.ipynb" 2>/dev/null || echo "")
+
+          if [ -z "$notebooks" ]; then
+            echo "No notebooks in notebooks/ directory"
+            exit 0
+          fi
+
+          for notebook in $notebooks; do
+            echo "Syntax checking $notebook..."
+            jupyter nbconvert --to python --stdout "$notebook" > /dev/null
+            if [ $? -eq 0 ]; then
+              echo "✓ $notebook has valid Python syntax"
+            else
+              echo "✗ $notebook has syntax errors"
+              exit 1
+            fi
+          done

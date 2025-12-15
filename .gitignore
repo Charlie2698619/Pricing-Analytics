@@ -16,9 +16,23 @@ ENV/
 *.csv
 *.xlsx
 *.json
+*.parquet
+*.feather
 data/*.csv
 data/*.xlsx
+data/*.json
+data/*.parquet
 !data/sample_data.csv
+
+# ML artifacts and outputs
+artifacts/
+models/*.pkl
+models/*.h5
+models/*.pt
+*.pkl
+*.joblib
+mlruns/
+.mlflow/
 
 # Power BI
 *.pbix
